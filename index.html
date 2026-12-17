@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SeeMTA Büntetés Összegző</title>
+    <style>
+        /* ==========================================================================
+           ALAPBEÁLLÍTÁSOK ÉS DESIGN TOKENEK
+           ========================================================================== */
+        :root {
+            --bg-body: #0b1120;
+            --bg-card: #111827;
+            --bg-card-hover: #172033;
+            --bg-input: #0d1424;
+            --border-color: #1f2937;
+            --border-strong: #334155;
+
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+
+            --accent-emerald: #10b981;
+            --accent-emerald-hover: #059669;
+            --accent-emerald-glow: rgba(16, 185, 129, 0.16);
+
+            --cat-traffi: #3b82f6;
+            --cat-traffi-bg: rgba(59, 130, 246, 0.14);
+
+            --cat-redlight: #ef4444;
+            --cat-redlight-bg: rgba(239, 68, 68, 0.14);
+
+            --warn-bg: rgba(245, 158, 11, 0.12);
+            --warn-border: rgba(245, 158, 11, 0.4);
+            --warn-text: #fbbf24;
+
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.35);
+            --transition: 0.18s ease;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            line-height: 1.5;
+            min-height: 100vh;
+            padding: 24px 16px 56px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            max-width: 1120px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* ==========================================================================
+           FEJLÉC
+           ========================================================================== */
+        .app-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .brand-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: var(--radius-md);
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(16, 185, 129, 0.05));
+            border: 1px solid rgba(16, 185, 129, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent-emerald);
+            flex-shrink: 0;
+        }
+
+        .brand-text h1 {
+            font-size: 1.45rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--text-primary);
+        }
+
+        .brand-text p {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .header-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        /* ==========================================================================
+           GOMBOK
+           ========================================================================== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 9px 16px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            border-radius: var(--radius-sm);
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: background-color var(--transition), border-color var(--transition), transform var(--transition);
+            font-family: inherit;
+            user-select: none;
+            white-space: nowrap;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn:focus-visible {
+            outline: 2px solid var(--accent-emerald);
+            outline-offset: 2px;
+        }
+
+        .btn-primary {
+            background-color: var(--accent-emerald);
+            color: #052e22;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--accent-emerald-hover);
+            color: #ffffff;
+        }
+
+        .btn-secondary {
+            background-color: var(--bg-card);
+            color: var(--text-primary);
+            border-color: var(--border-strong);
+        }
+
+        .btn-secondary:hover {
+            background-color: var(--bg-card-hover);
+            border-color: #475569;
+        }
+
+        .btn-danger {
+            background-color: rgba(239, 68, 68, 0.12);
+            color: #f87171;
+            border-color: rgba(239, 68, 68, 0.35);
+        }
+
+        .btn-danger:hover {
+            background-color: rgba(239, 68, 68, 0.22);
+            border-color: rgba(239, 68, 68, 0.55);
+        }
+
+        .btn-sm {
+            padding: 7px 12px;
+            font-size: 0.8125rem;
+        }
+
+        /* ==========================================================================
+           FÁJLFELTÖLTŐ (DRAG & DROP) ZÓNA
+           ========================================================================== */
+        .upload-zone {
+            background-color: var(--bg-card);
+            border: 2px dashed var(--border-strong);
+            border-radius: var(--radius-lg);
+            padding: 34px 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color var(--transition), background-color var(--transition), box-shadow var(--transition);
+            margin-bottom: 16px;
+        }
+
+        .upload-zone:hover,
+        .upload-zone.drag-over {
+            border-color: var(--accent-emerald);
+            background-color: rgba(16, 185, 129, 0.06);
+            box-shadow: 0 0 0 4px var(--accent-emerald-glow);
+        }
+
+        .upload-icon {
+            width: 52px;
+            height: 52px;
+            margin: 0 auto 14px;
+            border-radius: 50%;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-strong);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent-emerald);
+        }
+
+        .upload-title {
+            font-size: 1.05rem;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--text-primary);
+        }
+
+        .upload-subtitle {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+        }
+
+        .visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        /* ==========================================================================
+           SZÖVEG BEILLESZTÉSE (LENYITHATÓ PANEL)
+           ========================================================================== */
+        .paste-panel {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            margin-bottom: 16px;
+            overflow: hidden;
+        }
+
+        .paste-panel summary {
+            padding: 12px 18px;
+            cursor: pointer;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            list-style: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            user-select: none;
+            transition: color var(--transition), background-color var(--transition);
+        }
+
+        .paste-panel summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .paste-panel summary:hover {
+            color: var(--text-primary);
+            background-color: rgba(255, 255, 255, 0.02);
+        }
+
+        .paste-panel[open] summary {
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .paste-body {
+            padding: 16px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .paste-textarea {
+            width: 100%;
+            min-height: 120px;
+            resize: vertical;
+            background-color: var(--bg-input);
+            color: var(--text-primary);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            padding: 12px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.82rem;
+            line-height: 1.45;
+        }
+
+        .paste-textarea:focus {
+            outline: none;
+            border-color: var(--accent-emerald);
+            box-shadow: 0 0 0 3px var(--accent-emerald-glow);
+        }
+
+        .paste-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        /* ==========================================================================
+           STÁTUSSZÁV ÉS BETÖLTÖTT FÁJLOK LISTÁJA
+           ========================================================================== */
+        .status-bar {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-left: 4px solid var(--accent-emerald);
+            border-radius: var(--radius-sm);
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .status-bar.visible {
+            display: flex;
+        }
+
+        .status-bar.is-error {
+            border-left-color: var(--cat-redlight);
+            background-color: rgba(239, 68, 68, 0.08);
+            color: #fca5a5;
+        }
+
+        .status-bar.is-warning {
+            border-left-color: var(--warn-text);
+            background-color: var(--warn-bg);
+            color: var(--warn-text);
+        }
+
+        .loaded-files {
+            display: none;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .loaded-files.visible {
+            display: flex;
+        }
+
+        .file-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-strong);
+            font-size: 0.8rem;
+            color: var(--text-primary);
+            max-width: 100%;
+        }
+
+        .file-chip-name {
+            font-weight: 600;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 240px;
+        }
+
+        .file-chip-meta {
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        .file-chip-count {
+            background-color: var(--accent-emerald-glow);
+            color: var(--accent-emerald);
+            font-weight: 700;
+            padding: 1px 7px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        /* ==========================================================================
+           3 STATISZTIKAI KÁRTYA
+           ========================================================================== */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 22px;
+            box-shadow: var(--shadow-card);
+            position: relative;
+            overflow: hidden;
+            transition: transform var(--transition), border-color var(--transition);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--border-strong);
+        }
+
+        .stat-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+        }
+
+        .stat-card.total-card {
+            background: linear-gradient(145deg, #102420 0%, #111827 72%);
+            border-color: rgba(16, 185, 129, 0.35);
+        }
+
+        .stat-card.total-card::before { background-color: var(--accent-emerald); }
+        .stat-card.traffi-card::before { background-color: var(--cat-traffi); }
+        .stat-card.redlight-card::before { background-color: var(--cat-redlight); }
+
+        .stat-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .stat-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .total-card .stat-title {
+            color: var(--accent-emerald);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+
+        .stat-count-pill {
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .total-card .stat-count-pill { background: var(--accent-emerald-glow); color: var(--accent-emerald); }
+        .traffi-card .stat-count-pill { background: var(--cat-traffi-bg); color: var(--cat-traffi); }
+        .redlight-card .stat-count-pill { background: var(--cat-redlight-bg); color: var(--cat-redlight); }
+
+        .stat-amount {
+            font-size: 1.9rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            letter-spacing: -0.02em;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ==========================================================================
+           TÁBLÁZAT ÉS SZŰRŐK
+           ========================================================================== */
+        .table-section {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-card);
+            overflow: hidden;
+        }
+
+        .table-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 18px 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .table-title-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .table-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .filtered-summary {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .table-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .search-input,
+        .type-select {
+            background-color: var(--bg-input);
+            color: var(--text-primary);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            padding: 8px 12px;
+            font-size: 0.825rem;
+            font-family: inherit;
+            transition: border-color var(--transition), box-shadow var(--transition);
+        }
+
+        .search-input {
+            min-width: 220px;
+        }
+
+        .search-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .search-input:focus,
+        .type-select:focus {
+            outline: none;
+            border-color: var(--accent-emerald);
+            box-shadow: 0 0 0 3px var(--accent-emerald-glow);
+        }
+
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.875rem;
+        }
+
+        thead th {
+            background-color: #0e1525;
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 13px 18px;
+            border-bottom: 1px solid var(--border-color);
+            white-space: nowrap;
+        }
+
+        thead th.sortable {
+            cursor: pointer;
+            user-select: none;
+        }
+
+        thead th.sortable:hover {
+            color: var(--text-primary);
+        }
+
+        tbody td {
+            padding: 12px 18px;
+            border-bottom: 1px solid rgba(31, 41, 55, 0.85);
+            vertical-align: middle;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        tbody tr:hover {
+            background-color: rgba(255, 255, 255, 0.025);
+        }
+
+        .col-time {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            font-size: 0.82rem;
+        }
+
+        .col-amount {
+            font-weight: 700;
+            color: var(--text-primary);
+            white-space: nowrap;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .col-file {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            max-width: 240px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .badge-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+        }
+
+        .badge-traffi { background: var(--cat-traffi-bg); color: var(--cat-traffi); }
+        .badge-traffi .badge-dot { background: var(--cat-traffi); }
+
+        .badge-redlight { background: var(--cat-redlight-bg); color: var(--cat-redlight); }
+        .badge-redlight .badge-dot { background: var(--cat-redlight); }
+
+        .empty-state {
+            padding: 48px 20px;
+            text-align: center;
+            color: var(--text-muted);
+        }
+
+        .empty-state p {
+            margin-top: 8px;
+            font-size: 0.9rem;
+        }
+
+        .table-footer {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 14px 20px;
+            background-color: #0e1525;
+            border-top: 1px solid var(--border-color);
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .table-footer.visible {
+            display: flex;
+        }
+
+        @media (max-width: 640px) {
+            body {
+                padding: 16px 12px 40px;
+            }
+            .upload-zone {
+                padding: 24px 16px;
+            }
+            .header-actions {
+                width: 100%;
+            }
+            .header-actions .btn {
+                flex: 1;
+            }
+            .search-input {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- FEJLÉC -->
+    <header class="app-header">
+        <div class="brand">
+            <div class="brand-icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                </svg>
+            </div>
+            <div class="brand-text">
+                <h1>SeeMTA Büntetés Összegző</h1>
+                <p>SeeMTA - Traffipax és piros lámpa büntetések offline összegzése</p>
+            </div>
+        </div>
+        <div class="header-actions">
+            <button type="button" id="loadSampleBtn" class="btn btn-secondary">
+                Teszt adatok betöltése
+            </button>
+            <button type="button" id="clearAllBtn" class="btn btn-danger">
+                Lista törlése
+            </button>
+        </div>
+    </header>
+
+    <!-- FÁJLFELTÖLTŐ ZÓNA (DRAG & DROP + KATTINTÁS) -->
+    <section id="dropZone" class="upload-zone" tabindex="0" role="button" aria-label="Logfájlok kiválasztása vagy behúzása">
+        <input type="file" id="fileInput" class="visually-hidden" multiple>
+        <div class="upload-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+        </div>
+        <div class="upload-title">Húzd ide a SeeMTA logfájlokat</div>
+        <div class="upload-subtitle">Bármilyen nevű vagy kiterjesztésű szöveges fájl támogatott (pl. console.log, console.log.1, .txt)</div>
+        <button type="button" id="selectFilesBtn" class="btn btn-primary">Fájlok kiválasztása</button>
+    </section>
+
+    <!-- LENYITHATÓ SZÖVEG BEILLESZTÉSE PANEL -->
+    <details id="pastePanel" class="paste-panel">
+        <summary>
+            <span>Vagy szöveg beillesztése vágólapról</span>
+            <span aria-hidden="true">▾</span>
+        </summary>
+        <div class="paste-body">
+            <textarea id="pasteTextarea" class="paste-textarea" placeholder="Illeszd be ide a log részletet..."></textarea>
+            <div class="paste-actions">
+                <button type="button" id="clearPasteBtn" class="btn btn-secondary btn-sm">Szöveg törlése</button>
+                <button type="button" id="processPasteBtn" class="btn btn-primary btn-sm">Szöveg feldolgozása</button>
+            </div>
+        </div>
+    </details>
+
+    <!-- STÁTUSSZÁV -->
+    <div id="statusBar" class="status-bar" role="status" aria-live="polite">
+        <span id="statusText"></span>
+        <span id="statusMeta"></span>
+    </div>
+
+    <!-- BETÖLTÖTT FÁJLOK CHIPS -->
+    <div id="loadedFiles" class="loaded-files" aria-label="Betöltött fájlok listája"></div>
+
+    <!-- 3 STATISZTIKAI KÁRTYA -->
+    <section class="stats-grid" aria-label="Összesítés">
+        <div class="stat-card total-card">
+            <div class="stat-header">
+                <span class="stat-title">Összes büntetés</span>
+                <span id="totalCount" class="stat-count-pill">0 db</span>
+            </div>
+            <div id="totalAmount" class="stat-amount">0 $</div>
+        </div>
+
+        <div class="stat-card traffi-card">
+            <div class="stat-header">
+                <span class="stat-title">SeeMTA - Traffipax</span>
+                <span id="traffiCount" class="stat-count-pill">0 db</span>
+            </div>
+            <div id="traffiAmount" class="stat-amount">0 $</div>
+        </div>
+
+        <div class="stat-card redlight-card">
+            <div class="stat-header">
+                <span class="stat-title">Piros lámpa</span>
+                <span id="redlightCount" class="stat-count-pill">0 db</span>
+            </div>
+            <div id="redlightAmount" class="stat-amount">0 $</div>
+        </div>
+    </section>
+
+    <!-- RÉSZLETES TÁBLÁZAT -->
+    <section class="table-section" aria-label="Megtalált büntetések listája">
+        <div class="table-toolbar">
+            <div class="table-title-wrap">
+                <div class="table-title">Megtalált tételek</div>
+                <div id="filteredSummary" class="filtered-summary">0 találat · 0 $</div>
+            </div>
+            <div class="table-controls">
+                <input type="search" id="searchInput" class="search-input" placeholder="Keresés dátum, típus, összeg, fájl..." aria-label="Keresés dátum, típus, összeg vagy fájlnév alapján">
+                <select id="typeFilter" class="type-select" aria-label="Típus szűrő">
+                    <option value="all">Mind</option>
+                    <option value="traffi">SeeMTA - Traffipax</option>
+                    <option value="redlight">Piros lámpa</option>
+                </select>
+                <button type="button" id="exportCsvBtn" class="btn btn-secondary btn-sm">CSV Export</button>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th id="sortTimeHeader" class="sortable" title="Kattints a rendezés megfordításához">Időpont ↓</th>
+                        <th>Típus</th>
+                        <th style="text-align: right;">Összeg</th>
+                        <th>Forrásfájl</th>
+                    </tr>
+                </thead>
+                <tbody id="resultsBody">
+                    <tr>
+                        <td colspan="4">
+                            <div class="empty-state">
+                                <p>Nincs még feldolgozott adat. Válassz ki egy fájlt, húzd a fenti mezőre, vagy kattints a „Teszt adatok betöltése” gombra!</p>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div id="tableFooter" class="table-footer">
+            <span id="footerInfo"></span>
+            <button type="button" id="showAllBtn" class="btn btn-secondary btn-sm">Összes mutatása</button>
+        </div>
+    </section>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    'use strict';
+
+    // =========================================================================
+    // KONSTANSOK ÉS REGEX MINTÁK
+    // =========================================================================
+    const MAX_INITIAL_ROWS = 500;
+
+    // A figyelmeztetéses traffipax sorok szándékosan nincsenek benne (duplázás elkerülése)
+    const REGEX_TRAFFI = /\[(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})\]\s*\[Output\]\s*:\s*\[SeeMTA\s*-\s*Traffipax\]:\s*Büntetés:\s*([\d\s\u00A0]+)\s*\$/gi;
+    const REGEX_REDLIGHT = /\[(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})\]\s*\[Output\]\s*:\s*\[SeeMTA\s*-\s*Figyelmeztetés\]:\s*([\d\s\u00A0]+)\s*\$\s*büntetést kaptál,\s*mivel áthaladtál a piros lámpán!/gi;
+
+    const SAMPLE_LOG = '[2026-12-15 16:28:21] [Output] : [SeeMTA - Figyelmeztetés]: Bemért egy traffipax! Büntetésed: 10 140$ [2026-12-16 00:48:53] [Output] : [SeeMTA - Traffipax]: Büntetés: 8 870 $.[2026-12-15 21:29:34] [Output] : [SeeMTA - Figyelmeztetés]: 10 000$ büntetést kaptál, mivel áthaladtál a piros lámpán!';
+
+    const CATEGORY_META = {
+        traffi: { label: 'SeeMTA - Traffipax', badgeClass: 'badge-traffi' },
+        redlight: { label: 'Piros lámpa', badgeClass: 'badge-redlight' }
+    };
+
+    // =========================================================================
+    // DOM ELEMEK (minden ID pontosan egyezik a HTML-lel)
+    // =========================================================================
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const selectFilesBtn = document.getElementById('selectFilesBtn');
+    const loadSampleBtn = document.getElementById('loadSampleBtn');
+    const clearAllBtn = document.getElementById('clearAllBtn');
+
+    const pasteTextarea = document.getElementById('pasteTextarea');
+    const processPasteBtn = document.getElementById('processPasteBtn');
+    const clearPasteBtn = document.getElementById('clearPasteBtn');
+
+    const statusBar = document.getElementById('statusBar');
+    const statusText = document.getElementById('statusText');
+    const statusMeta = document.getElementById('statusMeta');
+    const loadedFilesEl = document.getElementById('loadedFiles');
+
+    const totalAmountEl = document.getElementById('totalAmount');
+    const totalCountEl = document.getElementById('totalCount');
+    const traffiAmountEl = document.getElementById('traffiAmount');
+    const traffiCountEl = document.getElementById('traffiCount');
+    const redlightAmountEl = document.getElementById('redlightAmount');
+    const redlightCountEl = document.getElementById('redlightCount');
+
+    const filteredSummaryEl = document.getElementById('filteredSummary');
+    const searchInput = document.getElementById('searchInput');
+    const typeFilter = document.getElementById('typeFilter');
+    const exportCsvBtn = document.getElementById('exportCsvBtn');
+    const sortTimeHeader = document.getElementById('sortTimeHeader');
+
+    const resultsBody = document.getElementById('resultsBody');
+    const tableFooter = document.getElementById('tableFooter');
+    const footerInfo = document.getElementById('footerInfo');
+    const showAllBtn = document.getElementById('showAllBtn');
+
+    // =========================================================================
+    // ÁLLAPOT
+    // =========================================================================
+    let records = [];
+    let fileSummaries = [];
+    let sortDesc = true;
+    let showAllRows = false;
+
+    // =========================================================================
+    // SEGÉDFÜGGVÉNYEK
+    // =========================================================================
+    function formatCurrency(amount) {
+        return amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' $';
+    }
+
+    function formatBytes(bytes) {
+        if (!Number.isFinite(bytes) || bytes < 1024) {
+            return (bytes || 0) + ' B';
+        }
+        if (bytes < 1024 * 1024) {
+            return (bytes / 1024).toFixed(1) + ' KB';
+        }
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function setStatus(message, metaText, variant) {
+        statusText.textContent = message;
+        statusMeta.textContent = metaText || '';
+        statusBar.classList.remove('is-error', 'is-warning');
+        if (variant === 'error') {
+            statusBar.classList.add('is-error');
+        } else if (variant === 'warning') {
+            statusBar.classList.add('is-warning');
+        }
+        statusBar.classList.add('visible');
+    }
+
+    function clearStatus() {
+        statusBar.classList.remove('visible', 'is-error', 'is-warning');
+        statusText.textContent = '';
+        statusMeta.textContent = '';
+    }
+
+    /**
+     * Fájl beolvasása text()-tel, FileReader fallbackkel
+     */
+    function readFileSafely(file) {
+        if (typeof file.text === 'function') {
+            return file.text().catch(function () {
+                return readWithFileReader(file);
+            });
+        }
+        return readWithFileReader(file);
+    }
+
+    function readWithFileReader(file) {
+        return new Promise(function (resolve, reject) {
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                resolve(typeof e.target.result === 'string' ? e.target.result : '');
+            };
+            reader.onerror = function () {
+                reject(new Error('Olvasási hiba ennél a fájlnál: ' + file.name));
+            };
+            reader.readAsText(file, 'UTF-8');
+        });
+    }
+
+    /**
+     * Log tartalom feldolgozása a 2 engedélyezett regex mintával
+     */
+    function parseLogText(text, sourceName) {
+        const found = [];
+        let match;
+
+        // 1. SeeMTA - Traffipax
+        REGEX_TRAFFI.lastIndex = 0;
+        while ((match = REGEX_TRAFFI.exec(text)) !== null) {
+            const rawAmount = match[2].replace(/[\s\u00A0]+/g, '');
+            const amount = parseInt(rawAmount, 10);
+            if (Number.isFinite(amount) && amount > 0) {
+                found.push({
+                    timestamp: match[1],
+                    category: 'traffi',
+                    amount: amount,
+                    source: sourceName
+                });
+            }
+        }
+
+        // 2. Piros lámpa
+        REGEX_REDLIGHT.lastIndex = 0;
+        while ((match = REGEX_REDLIGHT.exec(text)) !== null) {
+            const rawAmount = match[2].replace(/[\s\u00A0]+/g, '');
+            const amount = parseInt(rawAmount, 10);
+            if (Number.isFinite(amount) && amount > 0) {
+                found.push({
+                    timestamp: match[1],
+                    category: 'redlight',
+                    amount: amount,
+                    source: sourceName
+                });
+            }
+        }
+
+        return found;
+    }
+
+    function sortRecords() {
+        records.sort(function (a, b) {
+            if (a.timestamp === b.timestamp) return 0;
+            return sortDesc
+                ? (a.timestamp < b.timestamp ? 1 : -1)
+                : (a.timestamp > b.timestamp ? 1 : -1);
+        });
+    }
+
+    // =========================================================================
+    // FÁJLOK ÉS SZÖVEG FELDOLGOZÁSA
+    // =========================================================================
+    async function handleFiles(fileList) {
+        const files = Array.from(fileList || []);
+        if (files.length === 0) return;
+
+        const startTime = performance.now();
+        let addedCount = 0;
+        let errorCount = 0;
+        const messages = [];
+
+        setStatus('Feldolgozás folyamatban (' + files.length + ' fájl)...', '', '');
+
+        for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            try {
+                const text = await readFileSafely(file);
+                const parsed = parseLogText(text, file.name);
+                if (parsed.length > 0) {
+                    for (let j = 0; j < parsed.length; j++) {
+                        records.push(parsed[j]);
+                    }
+                    addedCount += parsed.length;
+                }
+                fileSummaries.push({
+                    name: file.name,
+                    size: formatBytes(file.size),
+                    count: parsed.length
+                });
+                messages.push(file.name + ' (' + parsed.length + ' találat)');
+            } catch (err) {
+                errorCount++;
+                messages.push(file.name + ' (HIBA: ' + err.message + ')');
+            }
+        }
+
+        sortRecords();
+        showAllRows = false;
+        renderAll();
+
+        const elapsed = Math.round(performance.now() - startTime);
+        if (errorCount > 0 && addedCount === 0) {
+            setStatus('Hiba történt a fájl(ok) olvasásakor: ' + messages.join(', '), elapsed + ' ms', 'error');
+        } else if (addedCount === 0) {
+            setStatus(
+                files.length === 1
+                    ? 'A fájl feldolgozva, de nem tartalmazott traffipax vagy piros lámpa büntetést.'
+                    : 'A kiválasztott fájlok feldolgozva, de nem tartalmaztak traffipax vagy piros lámpa büntetést.',
+                elapsed + ' ms',
+                'warning'
+            );
+        } else {
+            setStatus('Betöltve: ' + messages.join(', '), 'Feldolgozva: ' + elapsed + ' ms', '');
+        }
+    }
+
+    function handleTextInput(text, sourceName, sizeLabel) {
+        if (!text || text.trim() === '') {
+            setStatus('A beillesztett szöveg üres.', '', 'warning');
+            return;
+        }
+
+        const startTime = performance.now();
+        const parsed = parseLogText(text, sourceName);
+
+        if (parsed.length > 0) {
+            for (let i = 0; i < parsed.length; i++) {
+                records.push(parsed[i]);
+            }
+        }
+
+        fileSummaries.push({
+            name: sourceName,
+            size: sizeLabel,
+            count: parsed.length
+        });
+
+        sortRecords();
+        showAllRows = false;
+        renderAll();
+
+        const elapsed = Math.round(performance.now() - startTime);
+        if (parsed.length === 0) {
+            setStatus('A szöveg feldolgozva, de nem tartalmazott traffipax vagy piros lámpa büntetést.', elapsed + ' ms', 'warning');
+        } else {
+            setStatus('Betöltve: ' + sourceName + ' (' + parsed.length + ' találat)', elapsed + ' ms', '');
+        }
+    }
+
+    // =========================================================================
+    // MEGJELENÍTÉS
+    // =========================================================================
+    function getFilteredRecords() {
+        const selectedType = typeFilter.value;
+        const query = searchInput.value.trim().toLowerCase();
+        const queryDigits = query.replace(/[\s\u00A0]+/g, '');
+
+        return records.filter(function (r) {
+            if (selectedType !== 'all' && r.category !== selectedType) {
+                return false;
+            }
+            if (query !== '') {
+                const label = CATEGORY_META[r.category].label.toLowerCase();
+                const formattedAmount = formatCurrency(r.amount).toLowerCase();
+                const matchTime = r.timestamp.toLowerCase().indexOf(query) !== -1;
+                const matchType = label.indexOf(query) !== -1;
+                const matchSource = r.source.toLowerCase().indexOf(query) !== -1;
+                const matchAmount = r.amount.toString().indexOf(queryDigits) !== -1 || formattedAmount.indexOf(query) !== -1;
+                return matchTime || matchType || matchSource || matchAmount;
+            }
+            return true;
+        });
+    }
+
+    function renderFileChips() {
+        loadedFilesEl.textContent = '';
+        if (fileSummaries.length === 0) {
+            loadedFilesEl.classList.remove('visible');
+            return;
+        }
+
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < fileSummaries.length; i++) {
+            const info = fileSummaries[i];
+            const chip = document.createElement('div');
+            chip.className = 'file-chip';
+
+            const nameSpan = document.createElement('span');
+            nameSpan.className = 'file-chip-name';
+            nameSpan.textContent = info.name;
+            nameSpan.title = info.name;
+
+            const metaSpan = document.createElement('span');
+            metaSpan.className = 'file-chip-meta';
+            metaSpan.textContent = info.size;
+
+            const countSpan = document.createElement('span');
+            countSpan.className = 'file-chip-count';
+            countSpan.textContent = info.count + ' db';
+
+            chip.appendChild(nameSpan);
+            chip.appendChild(metaSpan);
+            chip.appendChild(countSpan);
+            frag.appendChild(chip);
+        }
+
+        loadedFilesEl.appendChild(frag);
+        loadedFilesEl.classList.add('visible');
+    }
+
+    function renderStats() {
+        let totalSum = 0;
+        let traffiSum = 0, traffiCount = 0;
+        let redSum = 0, redCount = 0;
+
+        for (let i = 0; i < records.length; i++) {
+            const r = records[i];
+            totalSum += r.amount;
+            if (r.category === 'traffi') {
+                traffiSum += r.amount;
+                traffiCount++;
+            } else if (r.category === 'redlight') {
+                redSum += r.amount;
+                redCount++;
+            }
+        }
+
+        totalAmountEl.textContent = formatCurrency(totalSum);
+        totalCountEl.textContent = records.length.toLocaleString('hu-HU') + ' db';
+
+        traffiAmountEl.textContent = formatCurrency(traffiSum);
+        traffiCountEl.textContent = traffiCount.toLocaleString('hu-HU') + ' db';
+
+        redlightAmountEl.textContent = formatCurrency(redSum);
+        redlightCountEl.textContent = redCount.toLocaleString('hu-HU') + ' db';
+    }
+
+    function renderTable() {
+        const filtered = getFilteredRecords();
+        let filteredSum = 0;
+        for (let i = 0; i < filtered.length; i++) {
+            filteredSum += filtered[i].amount;
+        }
+
+        filteredSummaryEl.textContent = filtered.length.toLocaleString('hu-HU') + ' találat · ' + formatCurrency(filteredSum);
+        resultsBody.textContent = '';
+
+        if (filtered.length === 0) {
+            const tr = document.createElement('tr');
+            const td = document.createElement('td');
+            td.colSpan = 4;
+            const empty = document.createElement('div');
+            empty.className = 'empty-state';
+            const p = document.createElement('p');
+            p.textContent = records.length === 0
+                ? 'Nincs még feldolgozott adat. Válassz ki egy fájlt, húzd a fenti mezőre, vagy kattints a „Teszt adatok betöltése” gombra!'
+                : 'A megadott keresésnek vagy szűrőnek nem felel meg egyetlen tétel sem.';
+            empty.appendChild(p);
+            td.appendChild(empty);
+            tr.appendChild(td);
+            resultsBody.appendChild(tr);
+            tableFooter.classList.remove('visible');
+            return;
+        }
+
+        const limit = showAllRows ? filtered.length : Math.min(filtered.length, MAX_INITIAL_ROWS);
+        const frag = document.createDocumentFragment();
+
+        for (let i = 0; i < limit; i++) {
+            const r = filtered[i];
+            const meta = CATEGORY_META[r.category];
+
+            const tr = document.createElement('tr');
+
+            const tdTime = document.createElement('td');
+            tdTime.className = 'col-time';
+            tdTime.textContent = r.timestamp;
+
+            const tdType = document.createElement('td');
+            const badge = document.createElement('span');
+            badge.className = 'badge ' + meta.badgeClass;
+            const dot = document.createElement('span');
+            dot.className = 'badge-dot';
+            badge.appendChild(dot);
+            badge.appendChild(document.createTextNode(meta.label));
+            tdType.appendChild(badge);
+
+            const tdAmount = document.createElement('td');
+            tdAmount.className = 'col-amount';
+            tdAmount.textContent = formatCurrency(r.amount);
+
+            const tdSource = document.createElement('td');
+            tdSource.className = 'col-file';
+            tdSource.textContent = r.source;
+            tdSource.title = r.source;
+
+            tr.appendChild(tdTime);
+            tr.appendChild(tdType);
+            tr.appendChild(tdAmount);
+            tr.appendChild(tdSource);
+            frag.appendChild(tr);
+        }
+
+        resultsBody.appendChild(frag);
+
+        if (filtered.length > MAX_INITIAL_ROWS && !showAllRows) {
+            footerInfo.textContent = 'Megjelenítve: első ' + MAX_INITIAL_ROWS + ' tétel az összesen ' + filtered.length.toLocaleString('hu-HU') + ' találatból.';
+            tableFooter.classList.add('visible');
+        } else {
+            tableFooter.classList.remove('visible');
+        }
+    }
+
+    function renderAll() {
+        renderFileChips();
+        renderStats();
+        renderTable();
+    }
+
+    // =========================================================================
+    // CSV EXPORT (UTF-8 BOM, magyar Excel pontosvessző elválasztó)
+    // =========================================================================
+    function exportCsv() {
+        const filtered = getFilteredRecords();
+        if (filtered.length === 0) {
+            setStatus('Nincs exportálható tétel.', 'CSV Export', 'warning');
+            return;
+        }
+
+        const lines = ['Időpont;Típus;Összeg ($);Forrásfájl'];
+        for (let i = 0; i < filtered.length; i++) {
+            const r = filtered[i];
+            const label = CATEGORY_META[r.category].label;
+            const row = [
+                '"' + r.timestamp.replace(/"/g, '""') + '"',
+                '"' + label.replace(/"/g, '""') + '"',
+                r.amount,
+                '"' + r.source.replace(/"/g, '""') + '"'
+            ];
+            lines.push(row.join(';'));
+        }
+
+        const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'seemta_buntetesek.csv';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    }
+
+    // =========================================================================
+    // ESEMÉNYKEZELŐK BEKÖTÉSE
+    // =========================================================================
+
+    // Gomb a fájlok kiválasztásához (dupla trigger elkerülése stopPropagation-nel)
+    selectFilesBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        fileInput.click();
+    });
+
+    // Drop zóna kattintás és billentyűzet kezelés
+    dropZone.addEventListener('click', function () {
+        fileInput.click();
+    });
+
+    dropZone.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            fileInput.click();
+        }
+    });
+
+    // Fájl kiválasztás change esemény (finally ágban value törlése, hogy újraválasztható legyen)
+    fileInput.addEventListener('change', async function () {
+        const selectedFiles = Array.from(fileInput.files || []);
+        try {
+            if (selectedFiles.length > 0) {
+                await handleFiles(selectedFiles);
+            }
+        } finally {
+            fileInput.value = '';
+        }
+    });
+
+    // Window szintű drag & drop tiltás, hogy melléhúzásnál ne nyissa meg a böngésző a fájlt
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(function (evtName) {
+        window.addEventListener(evtName, function (e) {
+            e.preventDefault();
+        });
+    });
+
+    // Drop zóna drag & drop vizuális kiemelése és fájl fogadása
+    ['dragenter', 'dragover'].forEach(function (evtName) {
+        dropZone.addEventListener(evtName, function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dropZone.classList.add('drag-over');
+        });
+    });
+
+    ['dragleave', 'drop'].forEach(function (evtName) {
+        dropZone.addEventListener(evtName, function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dropZone.classList.remove('drag-over');
+        });
+    });
+
+    dropZone.addEventListener('drop', function (e) {
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            handleFiles(e.dataTransfer.files);
+        }
+    });
+
+    // Szöveg beillesztése panel gombjai
+    processPasteBtn.addEventListener('click', function () {
+        const text = pasteTextarea.value;
+        handleTextInput(text, 'Beillesztett szöveg', formatBytes(text.length));
+    });
+
+    clearPasteBtn.addEventListener('click', function () {
+        pasteTextarea.value = '';
+    });
+
+    // Teszt adatok betöltése
+    loadSampleBtn.addEventListener('click', function () {
+        handleTextInput(SAMPLE_LOG, 'teszt_adatok.log', formatBytes(SAMPLE_LOG.length));
+    });
+
+    // Lista teljes törlése
+    clearAllBtn.addEventListener('click', function () {
+        records = [];
+        fileSummaries = [];
+        searchInput.value = '';
+        typeFilter.value = 'all';
+        showAllRows = false;
+        fileInput.value = '';
+        clearStatus();
+        renderAll();
+    });
+
+    // Kereső, szűrő, rendezés, összes mutatása, CSV export
+    searchInput.addEventListener('input', function () {
+        showAllRows = false;
+        renderTable();
+    });
+
+    typeFilter.addEventListener('change', function () {
+        showAllRows = false;
+        renderTable();
+    });
+
+    sortTimeHeader.addEventListener('click', function () {
+        sortDesc = !sortDesc;
+        sortTimeHeader.textContent = sortDesc ? 'Időpont ↓' : 'Időpont ↑';
+        sortRecords();
+        renderTable();
+    });
+
+    showAllBtn.addEventListener('click', function () {
+        showAllRows = true;
+        renderTable();
+    });
+
+    exportCsvBtn.addEventListener('click', exportCsv);
+});
+</script>
+</body>
+</html>
